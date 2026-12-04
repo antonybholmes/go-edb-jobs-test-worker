@@ -39,18 +39,7 @@ type AppConfig struct {
 			MaxReceiveCount int `yaml:"maxReceiveCount"`
 		} `yaml:"sqs"`
 	} `yaml:"aws"`
-	Scripts struct {
-		Python struct {
-			Virtualenvs struct {
-				Test struct {
-					Path string `yaml:"path"`
-				} `yaml:"test"`
-				Crispr struct {
-					Path string `yaml:"path"`
-				} `yaml:"crispr"`
-			} `yaml:"virtualenvs"`
-		} `yaml:"python"`
-	} `yaml:"scripts"`
+
 	Files struct {
 		TmpDir string `yaml:"tmp"`
 	} `yaml:"files"`
