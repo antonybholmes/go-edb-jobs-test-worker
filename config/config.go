@@ -14,11 +14,6 @@ import (
 )
 
 type AppConfig struct {
-	Auth struct {
-		Keys struct {
-			JwtES256PublicKey crypto.PublicKey `yaml:"-"`
-		} `yaml:"-"`
-	} `yaml:"-"`
 	AWS struct {
 		S3 struct {
 			Buckets struct {
@@ -36,8 +31,7 @@ type AppConfig struct {
 			QueueURLs struct {
 				Email string `yaml:"-"`
 				Jobs  struct {
-					Submit string `yaml:"-"`
-					Run    string `yaml:"-"`
+					Run string `yaml:"-"`
 				} `yaml:"-"`
 			} `yaml:"-"`
 			Threads         int `yaml:"threads"`
@@ -120,7 +114,6 @@ func LoadConfig() *AppConfig {
 
 	cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
 	cfg.AWS.S3.Buckets.Jobs = env.EnvOrMust("AWS_S3_JOBS_BUCKET", cfg.AWS.S3.Buckets.Jobs)
-	cfg.AWS.SQS.QueueURLs.Jobs.Submit = env.EnvOrMust("AWS_SQS_JOBS_SUBMIT_URL", cfg.AWS.SQS.QueueURLs.Jobs.Submit)
 	cfg.AWS.SQS.QueueURLs.Jobs.Run = env.EnvOrMust("AWS_SQS_JOBS_RUN_URL", cfg.AWS.SQS.QueueURLs.Jobs.Run)
 	cfg.AWS.SQS.QueueURLs.Email = env.EnvOrMust("AWS_SQS_EMAIL_URL", cfg.AWS.SQS.QueueURLs.Email)
 
@@ -129,11 +122,6 @@ func LoadConfig() *AppConfig {
 	//
 	// Load EC keys
 	//
-
-	cfg.Auth.Keys.JwtES256PublicKey, err = auth.LoadPublicPEM("jwt.es256.public.pem")
-	if err != nil {
-		log.Fatal().Msgf("%s", err)
-	}
 
 	cfg.AWS.CloudFront.Jobs.PrivateRSAKey, err = auth.LoadPrivatePEM("cloudfront.rsa.private.pem")
 	if err != nil {

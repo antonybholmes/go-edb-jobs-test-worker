@@ -2,22 +2,14 @@ package main
 
 import (
 	"context"
-	"net/http"
-	"runtime"
 
 	"github.com/antonybholmes/go-edb-jobs-service/config"
-	"github.com/antonybholmes/go-edb-jobs-service/local"
+	"github.com/antonybholmes/go-jobs/local"
 
 	"github.com/antonybholmes/go-edb-jobs-service/local/test"
 
 	dbjobs "github.com/antonybholmes/go-jobs/db"
-	jobforms "github.com/antonybholmes/go-jobs/forms"
 	"github.com/antonybholmes/go-jobs/handlers"
-	"github.com/antonybholmes/go-users/middleware"
-	"github.com/antonybholmes/go-users/token"
-	"github.com/antonybholmes/go-web"
-	webmiddleware "github.com/antonybholmes/go-web/middleware"
-	"github.com/gin-gonic/gin"
 
 	awsmail "github.com/antonybholmes/go-mail/aws"
 
@@ -83,7 +75,7 @@ func main() {
 	s3JobStore := awsjobs.NewS3JobStore(s3Store)
 
 	// For notifying the job processing queue of new submissions.
-	submitJobQueue := awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.QueueURLs.Jobs.Submit)
+
 	runJobQueue := awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.QueueURLs.Jobs.Run)
 
 	dbStore := dbjobs.NewPostgresStore(pool)
@@ -113,11 +105,11 @@ func main() {
 
 	// Monitor run job queue to run jobs
 	wg.Go(func() {
-		sqsConsumer, err := awsweb.NewSQSConsumer(c.client,
-			c.config.AWS.SQS.QueueURLs.Jobs.Run,
-			c.config.AWS.SQS.Threads,
-			c.config.AWS.SQS.WaitTimeSecs,
-			c.config.AWS.SQS.MaxReceiveCount,
+		sqsConsumer, err := awsweb.NewSQSConsumer(sqsClient,
+			appconfig.AWS.SQS.QueueURLs.Jobs.Run,
+			appconfig.AWS.SQS.Threads,
+			appconfig.AWS.SQS.WaitTimeSecs,
+			appconfig.AWS.SQS.MaxReceiveCount,
 		)
 
 		if err != nil {
@@ -126,7 +118,7 @@ func main() {
 
 		processor := local.NewLocalFileJobProcessor(s3Store,
 			s3JobStore,
-			dbStore,
+			runDbStore,
 			cloudFrontStore,
 			emailQueue,
 			appconfig.Files.TmpDir,
@@ -138,67 +130,5 @@ func main() {
 		runJobConsumer.ConsumeJobs(ctx, test.ProcessFile)
 	})
 
-	runGin(s3JobStore, submitJobQueue, appconfig)
-
 	wg.Wait()
-}
-
-// runGin starts the HTTP server for email requests.
-func runGin(
-	s3JobStore *awsjobs.S3JobStore,
-	jobSender *awsjobs.SQSJobQueue,
-	appconfig *config.AppConfig) {
-	// once threads are working make a simple server to accept email requests
-	// through an HTTP endpoint.
-
-	router := gin.New()
-	router.SetTrustedProxies(appconfig.App.TrustedProxies)
-
-	//router.Use(cors.New(corsConfig))                       // Check CORS first
-	router.Use(middleware.ErrorHandlerMiddleware()) // Handle errors early
-	router.Use(middleware.LoggingMiddleware())      // Log relevant requests only
-	//outer.Use(otelgin.Middleware("edb-server"))           // Trace valid requests
-	//router.Use(sessions.Sessions(cfg.Session.Name, store)) // Load sessions for routes that need them
-	router.Use(gin.Recovery())
-
-	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsES256Parser(appconfig.Auth.Keys.JwtES256PublicKey))
-
-	jwtIsAccessTokenMiddleware := middleware.JWTIsSpecificTokenTypeMiddleware(token.TokenTypeAccess, claimsParser)
-
-	v1Routes := router.Group("/v1")
-
-	v1Routes.GET("/about",
-		func(c *gin.Context) {
-			c.JSON(http.StatusOK, web.AboutResp{
-				Name:      config.AppName,
-				Version:   appconfig.App.Version.Version,
-				Build:     appconfig.App.Version.Build,
-				Updated:   appconfig.App.Version.Updated,
-				Copyright: config.Copyright,
-			})
-		})
-
-	v1Routes.GET("/info",
-		func(c *gin.Context) {
-			web.MakeDataResp(c, "", web.InfoResp{
-				Arch:   runtime.GOARCH,
-				IpAddr: c.ClientIP(),
-			})
-		})
-
-	jobRoutes := v1Routes.Group("/jobs", jwtIsAccessTokenMiddleware)
-
-	testJobRoute := jobRoutes.Group("/test")
-
-	// Handle job submissions for test jobs
-	jobHandler := jobforms.NewSubmitJobHandler("test",
-		jobSender,
-		s3JobStore,
-		appconfig.AWS.S3.Buckets.Jobs,
-		int64(appconfig.App.MaxBodyBytes),
-	)
-
-	testJobRoute.POST("/submit", jobHandler.SubmitJobHandler)
-
-	router.Run(appconfig.App.Port)
 }
