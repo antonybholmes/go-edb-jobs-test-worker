@@ -76,11 +76,9 @@ func main() {
 
 	// For notifying the job processing queue of new submissions.
 
-	runJobQueue := awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.QueueURLs.Jobs.Run)
-
 	dbStore := dbjobs.NewPostgresStore(pool)
 
-	runDbStore := dbjobs.NewPostgresRunStore(dbStore, runJobQueue)
+	workerDbStore := dbjobs.NewPostgresWorkerStore(dbStore)
 
 	cloudFrontStore := awsweb.NewCloudFrontStore(
 		appconfig.Jobs.Domain,
@@ -118,7 +116,7 @@ func main() {
 
 		processor := local.NewLocalFileJobProcessor(s3Store,
 			s3JobStore,
-			runDbStore,
+			workerDbStore,
 			cloudFrontStore,
 			emailQueue,
 			appconfig.Files.TmpDir,
