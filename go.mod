@@ -1,4 +1,4 @@
-module github.com/antonybholmes/go-edb-jobs-service
+module github.com/antonybholmes/go-edb-jobs-test-worker
 
 go 1.27.4
 

@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 
-	"github.com/antonybholmes/go-edb-jobs-service/config"
-	"github.com/antonybholmes/go-edb-jobs-service/worker"
+	"github.com/antonybholmes/go-edb-jobs-test-worker/config"
+	"github.com/antonybholmes/go-edb-jobs-test-worker/worker"
 	"github.com/antonybholmes/go-jobs/local"
 
 	dbjobs "github.com/antonybholmes/go-jobs/db"
