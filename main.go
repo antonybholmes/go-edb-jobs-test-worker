@@ -4,9 +4,8 @@ import (
 	"context"
 
 	"github.com/antonybholmes/go-edb-jobs-service/config"
+	"github.com/antonybholmes/go-edb-jobs-service/worker"
 	"github.com/antonybholmes/go-jobs/local"
-
-	"github.com/antonybholmes/go-edb-jobs-service/local/test"
 
 	dbjobs "github.com/antonybholmes/go-jobs/db"
 	"github.com/antonybholmes/go-jobs/handlers"
@@ -125,7 +124,7 @@ func main() {
 		runJobConsumer := handlers.NewRunJobConsumer(sqsConsumer,
 			processor)
 
-		runJobConsumer.ConsumeJobs(ctx, test.ProcessFile)
+		runJobConsumer.ConsumeJobs(ctx, worker.ProcessFile)
 	})
 
 	wg.Wait()

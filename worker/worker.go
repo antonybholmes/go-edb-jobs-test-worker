@@ -1,4 +1,4 @@
-package test
+package worker
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	TestPythonScript = "./scripts/jobs/test/test.py"
+	TestPythonScript = "./scripts/jobs/test.py"
 )
 
 func ProcessFile(ctx context.Context,
