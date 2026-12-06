@@ -48,6 +48,10 @@ aws:
       region: us-east-1
 
   sqs:
+    urls:
+      mail: https://sqs.us-east-1.amazonaws.com/117630446508/edb-mail-service
+      jobs:
+        worker: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-test-worker
     threads: 5
     waitTimeSecs: 10
     maxReceiveCount: 5

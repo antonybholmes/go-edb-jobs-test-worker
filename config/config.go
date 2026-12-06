@@ -28,12 +28,12 @@ type AppConfig struct {
 			Domain string `yaml:"domain"`
 		} `yaml:"cloudfront"`
 		SQS struct {
-			QueueURLs struct {
-				Email string `yaml:"-"`
-				Jobs  struct {
-					Worker string `yaml:"-"`
-				} `yaml:"-"`
-			} `yaml:"-"`
+			URLs struct {
+				Mail string `yaml:"mail"`
+				Jobs struct {
+					Worker string `yaml:"worker"`
+				} `yaml:"worker"`
+			} `yaml:"urls"`
 			Threads         int `yaml:"threads"`
 			WaitTimeSecs    int `yaml:"waitTimeSecs"`
 			MaxReceiveCount int `yaml:"maxReceiveCount"`
@@ -95,9 +95,6 @@ func Load() *AppConfig {
 	cfg.App.Version = sys.Must(sys.LoadVersionInfo("version.json"))
 
 	cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
-
-	cfg.AWS.SQS.QueueURLs.Jobs.Worker = env.EnvOrMust("AWS_SQS_JOBS_TEST_WORKER_URL", cfg.AWS.SQS.QueueURLs.Jobs.Worker)
-	cfg.AWS.SQS.QueueURLs.Email = env.EnvOrMust("AWS_SQS_EMAIL_URL", cfg.AWS.SQS.QueueURLs.Email)
 
 	cfg.AWS.CloudFront.Jobs.KeyPairID = env.EnvOrMust("AWS_CLOUDFRONT_JOBS_KEY_PAIR_ID", cfg.AWS.CloudFront.Jobs.KeyPairID)
 
