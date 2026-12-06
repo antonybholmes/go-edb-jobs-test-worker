@@ -61,7 +61,7 @@ func main() {
 	}
 
 	// Create the email queue sending emails in addition to handling job submissions
-	emailQueue := awsmail.NewSQSEmailQueue(sqsClient,
+	emailQueue := awsmail.NewSQSMailQueue(sqsClient,
 		appconfig.App.Email.From,
 		appconfig.AWS.SQS.URLs.Mail)
 
@@ -102,8 +102,11 @@ func main() {
 
 	// Monitor run job queue to run jobs
 	wg.Go(func() {
-		sqsConsumer, err := awsweb.NewSQSConsumer(sqsClient,
+		sqsStore := awsweb.NewSQSStore(sqsClient,
 			appconfig.AWS.SQS.URLs.Jobs.Worker,
+		)
+
+		sqsConsumer, err := awsweb.NewSQSConsumer(sqsStore,
 			appconfig.AWS.SQS.Threads,
 			appconfig.AWS.SQS.WaitTimeSecs,
 			appconfig.AWS.SQS.MaxReceiveCount,
