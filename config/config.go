@@ -1,13 +1,15 @@
 package config
 
 import (
+	"context"
 	"crypto"
 	"os"
 
 	"github.com/antonybholmes/go-sys"
-	"github.com/antonybholmes/go-sys/auth"
-	"github.com/antonybholmes/go-sys/env"
 	"github.com/antonybholmes/go-sys/log"
+	awsauth "github.com/antonybholmes/go-web/auth/aws"
+	"github.com/antonybholmes/go-web/aws"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -22,10 +24,10 @@ type AppConfig struct {
 		} `yaml:"s3"`
 		CloudFront struct {
 			Jobs struct {
+				Domain        string        `yaml:"domain"`
 				PrivateRSAKey crypto.Signer `yaml:"-"`
 				KeyPairID     string        `yaml:"-"`
 			}
-			Domain string `yaml:"domain"`
 		} `yaml:"cloudfront"`
 		SQS struct {
 			URLs struct {
@@ -77,7 +79,7 @@ const (
 	ConfigFile = "config.yaml"
 )
 
-func Load() *AppConfig {
+func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	data, err := os.ReadFile(ConfigFile)
 
 	if err != nil {
@@ -94,15 +96,34 @@ func Load() *AppConfig {
 
 	cfg.App.Version = sys.Must(sys.LoadVersionInfo("version.json"))
 
-	cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
+	ssmDbStore := aws.NewSSMStore(ssmClient, "/edb-db-server")
 
-	cfg.AWS.CloudFront.Jobs.KeyPairID = env.EnvOrMust("AWS_CLOUDFRONT_JOBS_KEY_PAIR_ID", cfg.AWS.CloudFront.Jobs.KeyPairID)
+	ssmDbSettingsStore := aws.NewSSMSettingsStore(ssmDbStore)
+
+	cfg.App.DatabaseURL, err = ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/jobs/url")
+	if err != nil {
+		log.Fatal().Msgf("failed to get database URL: %v", err)
+		os.Exit(1)
+	}
+
+	ssmStore := aws.NewSSMStore(ssmClient, "/edb-jobs-service")
+
+	ssmSettingsStore := aws.NewSSMSettingsStore(ssmStore)
+
+	cfg.AWS.CloudFront.Jobs.KeyPairID, err = ssmSettingsStore.GetSecureSetting(ctx, "/cloudfront/jobs/key-pair-id") // env.EnvOrMust("AWS_CLOUDFRONT_JOBS_KEY_PAIR_ID", cfg.AWS.CloudFront.Jobs.KeyPairID)
+	if err != nil {
+		log.Fatal().Msgf("failed to get CloudFront key pair ID: %v", err)
+		os.Exit(1)
+	}
 
 	//
 	// Load EC keys
 	//
 
-	cfg.AWS.CloudFront.Jobs.PrivateRSAKey, err = auth.LoadPrivatePEM("cloudfront.rsa.private.pem")
+	ssmKeyStore := awsauth.NewSSMKeyStore(ssmStore)
+
+	cfg.AWS.CloudFront.Jobs.PrivateRSAKey, err = ssmKeyStore.GetPrivatePEM(ctx, "/cloudfront/jobs/jobs.rsa.private.pem")
+	//auth.LoadPrivatePEM("cloudfront.rsa.private.pem")
 	if err != nil {
 		log.Fatal().Msgf("%s", err)
 	}

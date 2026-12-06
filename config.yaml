@@ -56,7 +56,8 @@ aws:
     waitTimeSecs: 10
     maxReceiveCount: 5
   cloudfront:
-    domain: https://edb-data.rdf-lab.org
+    jobs:
+      domain: https://edb-data.rdf-lab.org
 outbox:
   duration: 10
 files:
