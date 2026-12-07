@@ -34,7 +34,7 @@ type AppConfig struct {
 				Mail string `yaml:"mail"`
 				Jobs struct {
 					Worker string `yaml:"worker"`
-				} `yaml:"worker"`
+				} `yaml:"jobs"`
 			} `yaml:"urls"`
 			Threads         int `yaml:"threads"`
 			WaitTimeSecs    int `yaml:"waitTimeSecs"`
