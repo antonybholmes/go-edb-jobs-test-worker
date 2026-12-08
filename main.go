@@ -10,7 +10,7 @@ import (
 	dbjobs "github.com/antonybholmes/go-jobs/db"
 	"github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
-	s3db "github.com/antonybholmes/go-users/db/s3"
+	awsdb "github.com/antonybholmes/go-users/db/aws"
 
 	"sync"
 
@@ -70,7 +70,7 @@ func main() {
 	s3Client := s3.NewFromConfig(awsCfg)
 
 	// Create the S3 store for job file uploads.
-	s3Store := awsweb.NewS3Store(s3Client, appconfig.AWS.S3.Bucket.Name)
+	s3Store := awsweb.NewS3Store(s3Client, &appconfig.AWS.S3.Bucket)
 
 	// For storing job specific data
 	s3ObjectStore := awsusers.NewS3ObjectStore(s3Store, "jobs")
@@ -78,7 +78,7 @@ func main() {
 
 	// For notifying the job processing queue of new submissions.
 
-	userS3DBStore := s3db.NewUserS3DBStore(pool)
+	userS3DBStore := awsdb.NewUserS3DBStore(pool, &appconfig.AWS.S3.Bucket)
 	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	workerDbStore := dbjobs.NewPostgresWorkerStore(dbStore)
@@ -107,8 +107,7 @@ func main() {
 	// Monitor run job queue to run jobs
 	wg.Go(func() {
 		sqsStore := awsweb.NewSQSStore(sqsClient,
-			appconfig.AWS.SQS.URLs.Jobs.Worker,
-		)
+			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Worker, appconfig.AWS.SQS.URLs.Dev.Jobs.Worker))
 
 		sqsConsumer, err := awsweb.NewSQSConsumer(sqsStore,
 			appconfig.AWS.SQS.Threads,
