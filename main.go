@@ -10,14 +10,15 @@ import (
 	dbjobs "github.com/antonybholmes/go-jobs/db"
 	"github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
+	userdb "github.com/antonybholmes/go-users/db"
 	awsdb "github.com/antonybholmes/go-users/db/aws"
+	userfiles "github.com/antonybholmes/go-users/files"
 
 	"sync"
 
 	awsjobs "github.com/antonybholmes/go-jobs/aws"
 	"github.com/antonybholmes/go-sys/env"
 	"github.com/antonybholmes/go-sys/log"
-	awsusers "github.com/antonybholmes/go-users/aws"
 	awsweb "github.com/antonybholmes/go-web/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -73,12 +74,13 @@ func main() {
 	s3Store := awsweb.NewS3Store(s3Client, &appconfig.AWS.S3.Bucket)
 
 	// For storing job specific data
-	s3ObjectStore := awsusers.NewS3ObjectStore(s3Store, "jobs")
+	s3ObjectStore := userfiles.NewS3ObjectStore(s3Store, "jobs")
 	s3JobStore := awsjobs.NewS3JobStore(s3ObjectStore)
 
 	// For notifying the job processing queue of new submissions.
 
-	userS3DBStore := awsdb.NewUserS3DBStore(pool, &appconfig.AWS.S3.Bucket)
+	userFileDBStore := userdb.NewUserFileDBStore(pool)
+	userS3DBStore := awsdb.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
 	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	workerDbStore := dbjobs.NewPostgresWorkerStore(dbStore)

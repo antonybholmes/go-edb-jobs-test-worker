@@ -26,7 +26,7 @@ func ProcessFile(ctx context.Context,
 
 	localPath := inputPaths[0]
 
-	log.Info().Str("jobId", job.ID).Str("localPath", inputPaths[0]).Msg("Processing local file")
+	log.Info().Str("jobId", job.ID.String()).Str("localPath", inputPaths[0]).Msg("Processing local file")
 
 	outputPath := filepath.Join(workDir, "test.txt")
 
@@ -34,7 +34,7 @@ func ProcessFile(ctx context.Context,
 	cmd := exec.Command("python", TestPythonScript, "--file="+localPath, "--out="+outputPath)
 	err := cmd.Run()
 	if err != nil {
-		log.Error().Str("jobId", job.ID).Err(err).Msg("Failed to run shell command")
+		log.Error().Str("jobId", job.ID.String()).Err(err).Msg("Failed to run shell command")
 		return nil, err
 	}
 
