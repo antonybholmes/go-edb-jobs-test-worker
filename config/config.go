@@ -110,14 +110,14 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 
 	ssmSettingsStore := aws.NewSSMSettingsStore(ssmJobsStore)
 
-	ssmSettingsStore.GetJsonSetting(ctx, "/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
+	ssmSettingsStore.GetJsonSetting(ctx, "/aws/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
 
 	cfg.AWS.CloudFront.Jobs.KeyPairID = ssmSettingsStore.GetSecureSetting(ctx, "/cloudfront/jobs/key-pair-id") // env.EnvOrMust("AWS_CLOUDFRONT_JOBS_KEY_PAIR_ID", cfg.AWS.CloudFront.Jobs.KeyPairID)
 
 	ssmMailStore := aws.NewSSMStore(ssmClient, "/edb-mail-service")
 	ssmMailSettingsStore := aws.NewSSMSettingsStore(ssmMailStore)
 
-	cfg.AWS.SQS.URLs.Mail = ssmMailSettingsStore.GetSecureAutoSetting(ctx, "/aws/sqs/urls/mail")
+	cfg.AWS.SQS.URLs.Mail = ssmMailSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/mail")
 
 	//
 	// Load EC keys
