@@ -12,6 +12,7 @@ import (
 	userdb "github.com/antonybholmes/go-users/db"
 	awsdb "github.com/antonybholmes/go-users/db/aws"
 	userfiles "github.com/antonybholmes/go-users/files"
+	webforms "github.com/antonybholmes/go-web/forms"
 
 	"sync"
 
@@ -69,7 +70,7 @@ func main() {
 
 	// Create the email queue sending emails in addition to handling job submissions
 	emailQueue := awsmail.NewSQSMailQueue(sqsClient,
-		appconfig.App.Email.From,
+		webforms.MustParseEmailAddress(appconfig.App.Email.From),
 		appconfig.AWS.SQS.URLs.Mail)
 
 	s3Client := s3.NewFromConfig(awsCfg)
