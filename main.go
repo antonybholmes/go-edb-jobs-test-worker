@@ -9,8 +9,6 @@ import (
 	dbjobs "github.com/antonybholmes/go-jobs/db"
 	"github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
-	userdb "github.com/antonybholmes/go-users/db"
-	awsdb "github.com/antonybholmes/go-users/db/aws"
 	userfiles "github.com/antonybholmes/go-users/files"
 	webforms "github.com/antonybholmes/go-web/forms"
 
@@ -84,8 +82,8 @@ func main() {
 
 	// For notifying the job processing queue of new submissions.
 
-	userFileDBStore := userdb.NewUserFileDBStore(pool)
-	userS3DBStore := awsdb.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
+	userFileDBStore := userfiles.NewUserFileDBStore(pool)
+	userS3DBStore := userfiles.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
 	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	cloudFrontStore := awsweb.NewCloudFrontStore(
