@@ -113,7 +113,7 @@ func main() {
 	// Monitor run job queue to run jobs
 	wg.Go(func() {
 		sqsStore := awsweb.NewSQSStore(sqsClient,
-			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Worker, appconfig.AWS.SQS.URLs.Dev.Jobs.Worker))
+			appconfig.AWS.SQS.URLs.Jobs.Worker)
 
 		sqsConsumer, err := awsweb.NewSQSConsumer(sqsStore,
 			appconfig.AWS.SQS.Threads,

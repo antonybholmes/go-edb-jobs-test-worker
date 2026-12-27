@@ -29,17 +29,10 @@ type AppConfig struct {
 		SQS struct {
 			URLs struct {
 				Mail string `yaml:"-"`
-				Dev  struct {
-					Jobs struct {
-						Worker string `yaml:"worker"`
-					} `yaml:"jobs"`
-				} `yaml:"dev"`
-				Prod struct {
-					Jobs struct {
-						Worker string `yaml:"worker"`
-					} `yaml:"jobs"`
-				} `yaml:"prod"`
-			} `yaml:"urls"`
+				Jobs struct {
+					Worker string `yaml:"-"`
+				} `yaml:"-"`
+			} `yaml:"-"`
 			Threads         int `yaml:"threads"`
 			WaitTimeSecs    int `yaml:"waitTimeSecs"`
 			MaxReceiveCount int `yaml:"maxReceiveCount"`
@@ -109,6 +102,7 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	ssmJobsStore := aws.NewSSMStore(ssmClient, "/edb-jobs-service")
 
 	ssmSettingsStore := aws.NewSSMSettingsStore(ssmJobsStore)
+	cfg.AWS.SQS.URLs.Jobs.Worker = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/jobs/workers/test")
 
 	ssmSettingsStore.GetJsonSetting(ctx, "/aws/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
 
