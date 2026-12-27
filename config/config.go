@@ -102,7 +102,7 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	ssmJobsStore := aws.NewSSMStore(ssmClient, "/edb-jobs-service")
 
 	ssmSettingsStore := aws.NewSSMSettingsStore(ssmJobsStore)
-	cfg.AWS.SQS.URLs.Jobs.Worker = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/jobs/workers/test")
+	cfg.AWS.SQS.URLs.Jobs.Worker = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/workers/test")
 
 	ssmSettingsStore.GetJsonSetting(ctx, "/aws/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
 
