@@ -17,7 +17,7 @@ import (
 
 	awsjobs "github.com/antonybholmes/go-jobs/aws"
 	"github.com/antonybholmes/go-sys/env"
-	"github.com/antonybholmes/go-sys/log"
+
 	awsweb "github.com/antonybholmes/go-web/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -34,12 +34,12 @@ import (
 
 func main() {
 	env.Load()
-	log.SetAppName(config.AppName)
+	env.SetAppName(config.AppName)
 	ctx := context.Background()
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
 	if err != nil {
-		log.Fatal().Msgf("load AWS configuration: %v", err)
+		env.Fatal().Msgf("load AWS configuration: %v", err)
 	}
 
 	ssmClient := ssm.NewFromConfig(awsCfg)
@@ -50,7 +50,7 @@ func main() {
 
 	pgxConfig, err := pgxpool.ParseConfig(appconfig.App.DatabaseURL)
 	if err != nil {
-		log.Fatal().Msgf("configure PostgreSQL: %v", err)
+		env.Fatal().Msgf("configure PostgreSQL: %v", err)
 	}
 
 	// enable caching for prepared statements
@@ -59,12 +59,12 @@ func main() {
 
 	pool, err := pgxpool.NewWithConfig(ctx, pgxConfig)
 	if err != nil {
-		log.Fatal().Msgf("configure PostgreSQL: %v", err)
+		env.Fatal().Msgf("configure PostgreSQL: %v", err)
 	}
 
 	defer pool.Close()
 	if err := pool.Ping(ctx); err != nil {
-		log.Fatal().Msgf("connect to PostgreSQL: %v", err)
+		env.Fatal().Msgf("connect to PostgreSQL: %v", err)
 	}
 
 	// Create the email queue sending emails in addition to handling job submissions
@@ -122,7 +122,7 @@ func main() {
 		)
 
 		if err != nil {
-			log.Fatal().Msgf("configure SQS consumer: %v", err)
+			env.Fatal().Msgf("configure SQS consumer: %v", err)
 		}
 
 		processor := handlers.NewLocalFileJobProcessor(s3ObjectStore,

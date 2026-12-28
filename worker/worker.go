@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/antonybholmes/go-jobs"
-	"github.com/antonybholmes/go-sys/log"
+	"github.com/antonybholmes/go-sys/env"
+	"github.com/rs/zerolog/log"
 )
 
 const (
@@ -26,7 +27,7 @@ func ProcessFile(ctx context.Context,
 
 	localPath := inputPaths[0]
 
-	log.Info().Str("jobId", job.ID.String()).Str("localPath", inputPaths[0]).Msg("Processing local file")
+	env.Info().Str("jobId", job.ID.String()).Str("localPath", inputPaths[0]).Msg("Processing local file")
 
 	outputPath := filepath.Join(workDir, "test.txt")
 
