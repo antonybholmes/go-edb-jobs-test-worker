@@ -6,7 +6,8 @@ import (
 	"github.com/antonybholmes/go-edb-jobs-test-worker/config"
 	"github.com/antonybholmes/go-edb-jobs-test-worker/worker"
 
-	dbjobs "github.com/antonybholmes/go-jobs/db"
+	awsjobs "github.com/antonybholmes/go-jobs/aws"
+	jobsdb "github.com/antonybholmes/go-jobs/db"
 	"github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
 	mailstore "github.com/antonybholmes/go-mail/store"
@@ -15,7 +16,6 @@ import (
 
 	"sync"
 
-	awsjobs "github.com/antonybholmes/go-jobs/aws"
 	"github.com/antonybholmes/go-sys/env"
 
 	awsweb "github.com/antonybholmes/go-web/aws"
@@ -87,13 +87,16 @@ func main() {
 
 	userFileDBStore := userfiles.NewUserFileDBStore(pool)
 	userS3DBStore := userfiles.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
-	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	cloudFrontStore := awsweb.NewCloudFrontStore(
 		appconfig.AWS.CloudFront.Jobs.Domain,
 		appconfig.AWS.CloudFront.Jobs.KeyPairID,
 		appconfig.AWS.CloudFront.Jobs.PrivateRSAKey,
 	)
+
+	cloudFrontJobStore := awsjobs.NewCloudFrontJobStore(cloudFrontStore)
+
+	dbStore := jobsdb.NewWebJobDBStore(userS3DBStore, cloudFrontJobStore)
 
 	// Define all the consumers we need for each queue
 
